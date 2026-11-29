@@ -1,0 +1,16 @@
+# Build artifacts
+/_build/
+/deps/
+/doc/
+/cover/
+/.elixir_ls/
+/.expert/
+erl_crash.dump
+*.ez
+
+# The escript binary
+/aoc
+
+# AoC asks you not to publish puzzle text or your inputs
+/inputs/
+/puzzles/
