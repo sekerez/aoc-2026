@@ -35,7 +35,7 @@ defmodule Day03 do
     sides_with_nw ++ generate_row_sides(remaining_cols)
   end
 
-  def part_1(tree_map, row_index) do
+  def part_1({tree_map, row_index, _height, _length}) do
     row_index
     |> Enum.with_index()
     |> Enum.map(fn {cols, row_n} ->
@@ -77,7 +77,7 @@ defmodule Day03 do
 
   # ok here the trick is to count
   # any cols that are sw of the nw corner
-  def part_2(tree_map, row_index, height, length_) do
+  def part_2({tree_map, row_index, height, length_}) do
     tree_map
     |> MapSet.to_list()
     |> Enum.map(fn {row, col} ->
@@ -97,57 +97,4 @@ defmodule Day03 do
     end)
     |> Enum.sum()
   end
-end
-
-case System.argv() do
-  [] ->
-    raw = File.read!("inputs/day_03.txt")
-    {tree_map, row_index, height, length_} = Day03.parse_input(raw)
-
-    ans = Day03.part_1(tree_map, row_index)
-    IO.puts("The answer for part 1 is #{ans}")
-
-    ans_2 = Day03.part_2(tree_map, row_index, height, length_)
-    IO.puts("The answer for part 2 is #{ans_2}")
-
-  ["practice"] ->
-    practice_raws = [
-      # """
-      # #..#..#
-      # .......
-      # .......
-      # #..#..#
-      # .......
-      # .......
-      # #..#..#
-      # """,
-      """
-      #.###
-      .##.#
-      ##.##
-      .#.#.
-      .##.#
-      """
-      # """
-      # ..#....
-      # ....#..
-      # .#....#
-      # ...#...
-      # #....#.
-      # ..#....
-      # ....#..
-      # """
-    ]
-
-    for raw <- practice_raws do
-      {tree_map, row_index, height, length_} = Day03.parse_input(raw)
-
-      dbg({tree_map, row_index})
-
-      ans = Day03.part_1(tree_map, row_index)
-      IO.puts("The answer for part 1 is #{ans}")
-
-      ans_2 = Day03.part_2(tree_map, row_index, height, length_)
-      IO.puts("The answer for part 2 is #{ans_2}")
-    end
 end

@@ -1,4 +1,15 @@
 defmodule Day02 do
+  @order "roygbv"
+
+  def parse_input(raw) do
+    order_list = String.graphemes(@order)
+
+    raw
+    |> String.trim()
+    |> String.graphemes()
+    |> Enum.map(fn c -> Enum.find_index(order_list, &(&1 == c)) end)
+  end
+
   # ok so basically a modular arithmetic problem
   # order is roygbv
 
@@ -42,22 +53,4 @@ defmodule Day02 do
 
     diff_command_jumps + same_command_jumps
   end
-end
-
-case System.argv() do
-  [] ->
-    order_list = String.graphemes("roygbv")
-
-    input =
-      "inputs/day_02.txt"
-      |> File.read!()
-      |> String.trim()
-      |> String.graphemes()
-      |> Enum.map(fn c -> Enum.find_index(order_list, &(&1 == c)) end)
-
-    ans = Day02.part_1(input)
-    IO.puts("The answer for part 1 is #{ans}")
-
-    ans = Day02.part_2(input)
-    IO.puts("The answer for part 2 is #{ans}")
 end
