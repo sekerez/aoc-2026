@@ -1,5 +1,3 @@
-Code.require_file("../../scripts/real/day_04.exs", __DIR__)
-
 defmodule Day04Test do
   use ExUnit.Case, async: true
 
