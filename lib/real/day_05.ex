@@ -1,16 +1,16 @@
 defmodule ButtonParser do
   import NimbleParsec
-  sep = optional(string(" "))
+  sep = ignore(optional(string(" ")))
   value = integer(min: 1)
 
   button_values =
     choice([
-      value,
+      string("oct") |> tag(:oct),
+      string("bksp") |> tag(:bksp),
       ignore(string("*")) |> concat(value) |> unwrap_and_tag(:mult),
       ignore(string("/")) |> concat(value) |> unwrap_and_tag(:div),
       value |> ignore(string("->")) |> concat(value) |> tag(:repl),
-      string("oct"),
-      string("bksp")
+      value |> unwrap_and_tag(:val)
     ])
 
   button =
@@ -20,9 +20,9 @@ defmodule ButtonParser do
 
   defparsec(
     :buttons,
-    ignore(sep)
-    |> repeat(sep |> concat(button) |> concat(sep))
-    |> optional(string("\n"))
+    sep
+    |> repeat(sep |> concat(button))
+    |> ignore(optional(string("\n")))
   )
 end
 
@@ -73,55 +73,69 @@ defmodule Day05 do
   """
 
   def parse_input(raw) do
-    raw
-    |> String.split(" ")
-    # remove square brackets
-    |> Enum.map(&(&1 |> String.slice(1, String.length(&1) - 1)))
+    raw |> ButtonParser.buttons() |> elem(1)
   end
 
-  def instr_match({left, right}), do: left == "?" or right == "?" or left == right
+  def apply_button(button, num) do
+    case {button, num} do
+      {{:val, add}, _} ->
+        (Integer.to_string(num) <> Integer.to_string(add))
+        |> String.to_integer()
 
-  def barcode_matches_snippet?([], _), do: true
+      {{:repl, [a, b]}, _} ->
+        {a_str, b_str} = {Integer.to_string(a), Integer.to_string(b)}
 
-  def barcode_matches_snippet?(barcode, snippet) do
-    {barc_head, remaining_barcode} = Enum.split(barcode, length(snippet))
+        num
+        |> Integer.to_string()
+        |> String.replace(a_str, b_str)
+        |> String.to_integer()
 
-    instruction_pairs = Enum.zip(snippet, barc_head)
+      # |> dbg()
 
-    matches? = instruction_pairs |> Enum.all?(&instr_match/1)
+      {_, 0} ->
+        nil
 
-    constrained_snippet =
-      instruction_pairs
-      |> Enum.map(fn
-        {snip_instr, "?"} -> snip_instr
-        {_, barc_instr} -> barc_instr
+      {{:oct, _}, _} ->
+        num |> Integer.to_string(8) |> String.to_integer()
+
+      {{:bksp, _}, _} ->
+        div(num, 10)
+
+      {{:mult, mult}, _} ->
+        num * mult
+
+      {{:div, dv}, _} ->
+        div(num, dv)
+    end
+  end
+
+  def search(_, count, stop, num) when count == stop, do: [num]
+
+  def search(buttons, count, stop, num) do
+    results = buttons |> Enum.map(&apply_button(&1, num)) |> Enum.filter(&(&1 != nil))
+
+    results |> Stream.flat_map(fn result -> search(buttons, count + 1, stop, result) end)
+  end
+
+  def search_2(buttons, seen, num) do
+    results =
+      buttons
+      |> Enum.map(fn button ->
+        res = apply_button(button, num)
+        if res >= 10_000 or res in seen, do: nil, else: res
       end)
+      |> Enum.filter(&(&1 != nil))
 
-    matches? and barcode_matches_snippet?(remaining_barcode, constrained_snippet)
+    updated_seen = results |> Enum.into(seen)
+    results |> Enum.reduce(updated_seen, fn res, acc_seen -> search_2(buttons, acc_seen, res) end)
   end
-
-  def next_snippet({current, [head | remaining]}), do: {current ++ [head], remaining}
 
   def part_1(input) do
-    input
-    |> Enum.map(fn barcode ->
-      snippets =
-        Stream.iterate({[], barcode}, fn {left, [right_head | right_tail]} ->
-          {left ++ [right_head], right_tail}
-        end)
-        |> Stream.drop(1)
-        |> Stream.map(fn {snippet, _} -> snippet end)
-
-      valid_snippet = Enum.find(snippets, &barcode_matches_snippet?(barcode, &1))
-
-      length(valid_snippet)
-    end)
-    |> Enum.sum()
+    search(input, 0, 3, 0) |> Enum.uniq() |> Enum.sum()
   end
 
   def part_2(input) do
-    joined_input = List.flatten(input)
-
-    part_1([joined_input])
+    seen = MapSet.new()
+    search_2(input, seen, 0) |> Enum.sum()
   end
 end
