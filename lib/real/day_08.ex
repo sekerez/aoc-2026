@@ -61,6 +61,7 @@ defmodule Day08 do
   abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb
         ^^^^^^^^^                        vvvvvvvvv
   abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
+  0    5     12    18     2526      35
 
   Step 10:
   abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
@@ -106,7 +107,47 @@ defmodule Day08 do
     String.slice(unfolded_string, pass_start - 1, pass_len)
   end
 
-  def part_2(input) do
-    nil
+  def pascal_triangle(x) when x >= 0 do
+    div(x * (x - 1), 2)
+  end
+
+  def inverse_pascal_triangle(y) when y >= 0 do
+    ((:math.sqrt(8 * y + 1) - 1) / 2)
+    |> floor()
+  end
+
+  def derive_snippet(seed, start, len, budget) do
+    dbg({seed, start, len})
+
+    cond do
+      start + len < String.length(seed) ->
+        String.slice(seed, start, len) |> String.reverse()
+
+      budget <= 0 ->
+        nil
+
+      true ->
+        flr = inverse_pascal_triangle(start)
+        ceil = inverse_pascal_triangle(start + len) + 1
+
+        dbg({flr, ceil})
+
+        flr..ceil
+        |> Enum.map(fn x ->
+          sub_start = pascal_triangle(x)
+          sub_len = x
+          derive_snippet(seed, sub_start, sub_len, budget - 1)
+        end)
+        |> Enum.join()
+        |> String.slice(start, len)
+    end
+  end
+
+  def part_2({seed, pass_start, pass_len}) do
+    # have to reverse-engineer with log(n) i think
+    updated_pass_start = pass_start + 100_000_000_000_000
+
+    derive_snippet(seed, updated_pass_start, pass_len, 0)
+    |> String.reverse()
   end
 end
