@@ -87,11 +87,7 @@ defmodule Day08 do
       |> Enum.take(3)
       |> Enum.map(&(&1 |> String.split(": ") |> Enum.at(1)))
 
-    {
-      seed,
-      String.to_integer(start_str),
-      String.to_integer(len_str)
-    }
+    {seed, String.to_integer(start_str), String.to_integer(len_str)}
   end
 
   def part_1({seed, pass_start, pass_len}) do
